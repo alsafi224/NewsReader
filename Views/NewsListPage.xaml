@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:NewsReaderApp.ViewModels"
+             xmlns:model="clr-namespace:NewsReaderApp.Models"
+             x:Class="NewsReaderApp.Views.NewsListPage"
+             Title="{Binding Title}"
+             x:DataType="vm:NewsListViewModel">
+
+    <Grid RowDefinitions="Auto, *">
+        <!-- Subtle Professional Background -->
+        <BoxView Grid.RowSpan="2">
+            <BoxView.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="{AppThemeBinding Light=#FAFBFC, Dark=#0F172A}" Offset="0.0" />
+                    <GradientStop Color="{AppThemeBinding Light=#F4F5F7, Dark=#1E293B}" Offset="1.0" />
+                </LinearGradientBrush>
+            </BoxView.Background>
+        </BoxView>
+        
+        <!-- Modern Header / Filters Area -->
+        <VerticalStackLayout Grid.Row="0" Spacing="20" Padding="20,20,20,15">
+            
+            <!-- Modern Clean Search Bar -->
+            <Border StrokeShape="RoundRectangle 12"
+                    StrokeThickness="0"
+                    HeightRequest="52"
+                    Padding="18,0"
+                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}">
+                <Border.Shadow>
+                    <Shadow Brush="{AppThemeBinding Light=#30000000, Dark=#40000000}" Offset="0,2" Radius="12" Opacity="0.15" />
+                </Border.Shadow>
+                
+                <Grid ColumnDefinitions="Auto, *">
+                    <Label Text="🔍" 
+                           FontSize="18"
+                           VerticalOptions="Center" 
+                           Margin="0,0,12,0" 
+                           TextColor="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryLight}}"/>
+                    <Entry Grid.Column="1" 
+                           Placeholder="Search news..."
+                           Text="{Binding SearchQuery}"
+                           ReturnCommand="{Binding PerformSearchCommand}"
+                           VerticalOptions="Center"
+                           BackgroundColor="Transparent"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"
+                           PlaceholderColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"
+                           FontSize="15"/>
+                </Grid>
+            </Border>
+            
+            <!-- Category Tabs (Using CollectionView) -->
+            <CollectionView ItemsSource="{Binding Categories}"
+                           HeightRequest="60"
+                           Margin="0,10,0,0"
+                           BackgroundColor="#F0F0F0"
+                           SelectionMode="Single"
+                           SelectedItem="{Binding SelectedCategory}">
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Horizontal" ItemSpacing="12"/>
+                </CollectionView.ItemsLayout>
+                
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="x:String">
+                        <Border StrokeShape="RoundRectangle 8"
+                                StrokeThickness="2"
+                                Stroke="#999999"
+                                Padding="18,12"
+                                Margin="10,10,0,10"
+                                BackgroundColor="White">
+                            
+                            <Border.Triggers>
+                                <DataTrigger TargetType="Border" 
+                                           Binding="{Binding Source={RelativeSource AncestorType={x:Type vm:NewsListViewModel}}, Path=SelectedCategory}" 
+                                           Value="{Binding .}">
+                                    <Setter Property="BackgroundColor" Value="#1F2937" />
+                                    <Setter Property="Stroke" Value="#1F2937" />
+                                </DataTrigger>
+                            </Border.Triggers>
+                            
+                            <Label Text="{Binding .}" 
+                                   FontSize="15" 
+                                   FontFamily="OpenSansSemibold"
+                                   TextColor="Black"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="Center">
+                                <Label.Triggers>
+                                    <DataTrigger TargetType="Label" 
+                                               Binding="{Binding Source={RelativeSource AncestorType={x:Type vm:NewsListViewModel}}, Path=SelectedCategory}" 
+                                               Value="{Binding .}">
+                                        <Setter Property="TextColor" Value="White" />
+                                    </DataTrigger>
+                                </Label.Triggers>
+                            </Label>
+                        </Border>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </VerticalStackLayout>
+
+        <!-- News RefreshView -->
+        <RefreshView Grid.Row="1" IsRefreshing="{Binding IsBusy}" Command="{Binding PerformSearchCommand}">
+            <CollectionView ItemsSource="{Binding Articles}"
+                            SelectionMode="None"
+                            RemainingItemsThreshold="2">
+                
+                <CollectionView.ItemsLayout>
+                    <LinearItemsLayout Orientation="Vertical" ItemSpacing="18" />
+                </CollectionView.ItemsLayout>
+
+                <CollectionView.EmptyView>
+                    <StackLayout VerticalOptions="Center" HorizontalOptions="Center" Spacing="12" Padding="20">
+                        <Label Text="📰" FontSize="48" HorizontalTextAlignment="Center"/>
+                        <Label Text="No news found" 
+                               Style="{StaticResource Title}"
+                               HorizontalTextAlignment="Center"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}"/>
+                        <Label Text="Try searching for something else" 
+                               Style="{StaticResource Caption}"
+                               HorizontalTextAlignment="Center"/>
+                    </StackLayout>
+                </CollectionView.EmptyView>
+
+                <CollectionView.ItemTemplate>
+                    <DataTemplate x:DataType="model:Article">
+                        <Grid Padding="20,0">
+                            <Border StrokeShape="RoundRectangle 16"
+                                    StrokeThickness="0"
+                                    BackgroundColor="{AppThemeBinding Light=#FFFFFF, Dark=#1E293B}">
+                                <Border.Shadow>
+                                    <Shadow Brush="{AppThemeBinding Light=#20000000, Dark={StaticResource ShadowDark}}" 
+                                            Offset="0,4" 
+                                            Radius="16" 
+                                            Opacity="0.12" />
+                                </Border.Shadow>
+                                
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:NewsListViewModel}}, Path=GoToDetailsCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
+                                <Grid ColumnDefinitions="120, *" Padding="14" ColumnSpacing="14">
+                                    <!-- Image Section with Gradient Overlay -->
+                                    <Grid Grid.Column="0" 
+                                          HeightRequest="110"
+                                          WidthRequest="110"
+                                          VerticalOptions="Center">
+                                        <Border StrokeShape="RoundRectangle 16"
+                                                StrokeThickness="0">
+                                            <Image Source="{Binding ThumbnailImage}"
+                                                   Aspect="AspectFill"
+                                                   HeightRequest="110"
+                                                   WidthRequest="110" />
+                                        </Border>
+                                        <!-- Subtle gradient overlay on image -->
+                                        <Border StrokeShape="RoundRectangle 16"
+                                                StrokeThickness="0">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#20000000" Offset="0.0" />
+                                                    <GradientStop Color="#30000000" Offset="1.0" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Content Section -->
+                                    <VerticalStackLayout Grid.Column="1" Spacing="8" VerticalOptions="Center">
+                                        <!-- Category Badge -->
+                                        <Border StrokeShape="RoundRectangle 6"
+                                                StrokeThickness="0"
+                                                HorizontalOptions="Start"
+                                                Padding="10,4"
+                                                BackgroundColor="{AppThemeBinding Light=#1F2937, Dark={StaticResource Primary}}">
+                                            <Label Text="{Binding SectionName}" 
+                                                   TextColor="White" 
+                                                   FontSize="10" 
+                                                   FontAttributes="Bold" 
+                                                   TextTransform="Uppercase"/>
+                                        </Border>
+
+                                        <!-- Title -->
+                                        <Label Text="{Binding WebTitle}" 
+                                               FontSize="16" 
+                                               FontFamily="OpenSansSemibold"
+                                               LineBreakMode="TailTruncation" 
+                                               MaxLines="3"
+                                               LineHeight="1.3"
+                                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}"/>
+
+                                        <!-- Date with Icon -->
+                                        <HorizontalStackLayout Spacing="6">
+                                            <Label Text="📅" FontSize="12"/>
+                                            <Label Text="{Binding PublishedDate, StringFormat='{0:MMM dd, yyyy}'}" 
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextTertiaryLight}, Dark={StaticResource TextTertiaryDark}}" 
+                                                   FontSize="12"/>
+                                        </HorizontalStackLayout>
+                                    </VerticalStackLayout>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </DataTemplate>
+                </CollectionView.ItemTemplate>
+            </CollectionView>
+        </RefreshView>
+    </Grid>
+</ContentPage>
